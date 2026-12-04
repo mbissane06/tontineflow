@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TontineFlow</title>
+<meta name="description" content="Gérez vos tontines simplement : cotisations, tours, rappels WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chaleureux, clair, rassurant — une app d'argent entre proches
+   IDEA: le carnet de tontine papier devenu app, tours et cotisations visibles
+   PICTURE: l'app elle-même
+   COLOUR and TYPE: jaune safran dominant, encre, accent magenta wax ; Sora + Inter
+   LAYOUT: écran mobile, navigation en bas */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe4,#121014);--app:light-dark(#fffdf8,#1c1a20);--card:light-dark(#ffffff,#26232b);--ink:light-dark(#17140f,#f3efe7);--mut:light-dark(#6d665a,#a39d92);--line:light-dark(#ece5d6,#34303a);--sun:#ffc23a;--mag:#d6246e;--ok:light-dark(#1d7a4c,#5fd39a);--late:light-dark(#b8321f,#ff8a73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;justify-content:center;padding:24px 12px}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.phone{width:min(420px,100%);height:min(840px,calc(100vh - 48px));min-height:640px;background:var(--app);border-radius:36px;box-shadow:0 0 0 10px light-dark(#17140f,#000),0 30px 60px -20px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column;position:relative}
+@media(max-width:520px){body{padding:0}.phone{border-radius:0;box-shadow:none;height:100vh;height:100dvh;min-height:0;width:100vw}}
+.demo{background:var(--mag);color:#fff;font-size:12px;text-align:center;padding:5px 10px}
+.top{background:var(--sun);color:#17140f;padding:20px 20px 24px}
+.top .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-family:Sora;font-weight:700;font-size:20px;letter-spacing:-.02em}.logo span{color:var(--mag)}
+.av{width:42px;height:42px;border-radius:50%;background:#17140f;color:var(--sun);display:grid;place-items:center;font-weight:600;border:0}
+.back{background:none;border:0;font-weight:600;padding:8px 0;min-height:44px;color:#17140f}
+.big{font-family:Sora;font-weight:700;font-size:clamp(28px,8vw,34px);margin-top:14px;white-space:nowrap}
+.sub{font-size:14px;opacity:.75}
+main{flex:1;overflow-y:auto;padding:18px 16px 100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.tl{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:14px;margin-bottom:12px}
+.ring{flex:none;width:56px;height:56px}
+.tl h3{font-size:16px}.tl p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.tl .amt{margin-left:auto;text-align:right;font-weight:600;white-space:nowrap;font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.p-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.p-late{background:color-mix(in srgb,var(--late) 15%,transparent);color:var(--late)}
+.p-wait{background:var(--line);color:var(--mut)}
+.sec{font-size:14px;font-weight:600;color:var(--mut);margin:18px 4px 10px}
+.turn{background:#17140f;color:#fff;border:0}
+.turn .k{font-size:13px;opacity:.7}.turn .n{font-family:Sora;font-size:22px;font-weight:700;margin:4px 0}
+.bar{height:10px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:99px;transition:width .5s}
+.mem{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mem:last-child{border:0}
+.ini{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;background:var(--line)}
+.mem .nm{font-weight:500}.mem .ph{font-size:12px;color:var(--mut)}
+.mem .act{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+.mini{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 12px;font-size:13px;min-height:36px;text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.wa{background:#25d366;color:#0b3d1f;border-color:#25d366;font-weight:600}
+.btn{width:100%;border:0;border-radius:16px;padding:14px;min-height:50px;font-weight:600;background:var(--mag);color:#fff;display:block;text-align:center;text-decoration:none}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);margin-top:10px}
+.btn:disabled{opacity:.55}
+label{display:block;font-size:14px;font-weight:500;margin:14px 0 6px}
+input,select,textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);min-height:48px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.code{font-family:Sora;font-size:26px;font-weight:700;letter-spacing:.12em}
+.nav{position:absolute;left:0;right:0;bottom:0;display:flex;background:var(--app);border-top:1px solid var(--line);padding:6px 8px 10px}
+.nav button{flex:1;background:none;border:0;padding:8px 0;min-height:52px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav button.on{color:var(--ink);font-weight:600}
+.nav svg{width:22px;height:22px}
+.nav .fab{flex:none;width:54px;height:54px;border-radius:50%;background:var(--mag);color:#fff;margin:-24px 10px 0;box-shadow:0 8px 18px -6px var(--mag);justify-content:center}
+.toast{position:absolute;left:16px;right:16px;bottom:88px;background:#17140f;color:#fff;padding:12px 16px;border-radius:14px;font-size:14px;transform:translateY(20px);opacity:0;transition:.3s;pointer-events:none;z-index:5}
+.toast.on{transform:none;opacity:1}
+.hist{font-size:14px;display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.hist:last-child{border:0}.hist span:last-child{white-space:nowrap;color:var(--mut);font-size:13px}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.hero{font-family:Sora;font-size:30px;font-weight:700;margin:6px 0 8px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ok)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.3}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="phone">
+  <div class="demo" id="demo" hidden>Mode démo : données d'exemple, rien n'est sauvegardé</div>
+  <header class="top" id="top"></header>
+  <main id="main"><p class="empty">Chargement…</p></main>
+  <div class="toast" id="toast" role="status"></div>
+  <nav class="nav" id="nav" hidden>
+    <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+    <button data-v="new" class="fab" aria-label="Nouvelle tontine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>Historique</button>
+  </nav>
+</div>
+
+<script>
+{
+// ===== CONFIGURATION : colle ici les 2 valeurs de ton projet Supabase =====
+const CONFIG = {
+  SUPABASE_URL: 'https://wmstjkixrlpmwlyfidxd.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_sbny7zfIeGJI2QZZlU6zUQ_zLGncxbN'
+};
+// ==========================================================================
+
+const DEMO = !CONFIG.SUPABASE_URL.startsWith('https://') || !window.supabase;
+
+// ---------- Outils ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n || 0).toLocaleString('fr-FR') + ' F';
+const ini = s => String(s || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseD = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const nextPeriod = (s, f) => { const d = parseD(s) || today(); if (f === 'Hebdomadaire') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1); return iso(d); };
+const fmtD = s => { const d = parseD(s); return d ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'À définir'; };
+const ago = s => { const d = new Date(s), m = Math.round((Date.now() - d) / 60000); if (m < 1) return 'À l’instant'; if (m < 60) return `Il y a ${m} min`; if (m < 1440) return `Il y a ${Math.round(m / 60)} h`; return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
+const waNum = p => { let d = String(p || '').replace(/\D/g, ''); if (d.length === 9) d = '221' + d; return d.length >= 11 ? d : ''; };
+let tt; const toast = m => { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2600); };
+
+// ---------- Mode démo (données en mémoire) ----------
+function demoApi() {
+  const uid = 'me'; let n = 1; const id = () => 'd' + (n++);
+  const db = { profile: { id: uid, full_name: 'Mbiss', phone: '77 000 00 00' }, tontines: [], events: [] };
+  const ev = (tid, message) => db.events.unshift({ tontine_id: tid, message, created_at: new Date().toISOString() });
+  const seed = (name, amount, frequency, turn, next, owner, list, paid) => {
+    const t = { id: id(), name, amount, frequency, current_turn: turn, next_date: next, invite_code: Math.random().toString(36).slice(2, 10).toUpperCase(), owner, members: [], payments: [] };
+    list.forEach(([nm, ph], i) => t.members.push({ id: id(), tontine_id: t.id, user_id: nm === 'Mbiss' ? uid : null, full_name: nm, phone: ph, position: i + 1 }));
+    paid.forEach(i => t.payments.push({ member_id: t.members[i].id, turn }));
+    db.tontines.push(t); return t;
+  };
+  const a = seed('Tontine des sœurs', 25000, 'Mensuelle', 3, iso(addDays(today(), 11)), uid,
+    [['Mbiss','77 000 00 00'],['Fatou Ndiaye','78 234 56 78'],['Mariama Ba','76 345 67 89'],['Khady Sow','77 456 78 90'],['Aïssatou Fall','70 567 89 01'],['Ndèye Sarr','77 678 90 12']], [0, 1, 4]);
+  const b = seed('Collègues du bureau', 10000, 'Hebdomadaire', 5, iso(addDays(today(), -1)), uid,
+    [['Mbiss','77 000 00 00'],['Ibrahima Kane','78 222 33 44'],['Cheikh Mbaye','76 333 44 55'],['Ousmane Gueye','77 444 55 66']], [0, 1, 2]);
+  const c = seed('Daara Médina', 5000, 'Mensuelle', 1, iso(addDays(today(), 29)), 'other',
+    [['Abdou Faye','77 999 00 11'],['Mbiss','77 000 00 00'],['Lamine Thiam','76 555 44 33']], [0]);
+  ev(c.id, 'Abdou Faye a payé'); ev(b.id, 'Cheikh Mbaye a payé'); ev(a.id, 'Fatou Ndiaye a payé');
+  const get = tid => db.tontines.find(t => t.id === tid);
+  const W = v => Promise.resolve(structuredClone(v));
+  return {
+    uid, session: () => W({ uid }), login: () => W(true), logout: () => W(true),
+    getProfile: () => W(db.profile), saveProfile: p => { Object.assign(db.profile, p); return W(db.profile); },
+    listTontines: () => W(db.tontines), getTontine: tid => W(get(tid)),
+    events: tid => W(db.events.filter(e => !tid || e.tontine_id === tid)),
+    createTontine: d => { const t = { id: id(), name: d.name, amount: d.amount, frequency: d.frequency, current_turn: 1, next_date: d.next_date, invite_code: Math.random().toString(36).slice(2, 10).toUpperCase(), owner: uid, payments: [], members: d.members.map((m, i) => ({ id: id(), tontine_id: null, user_id: i === 0 ? uid : null, full_name: m.full_name, phone: m.phone, position: i + 1 })) }; db.tontines.unshift(t); ev(t.id, `Tontine « ${t.name} » créée`); return W(t); },
+    markPaid: (t, m) => { get(t.id).payments.push({ member_id: m.id, turn: t.current_turn }); ev(t.id, `${m.full_name} a payé (tour ${t.current_turn})`); return W(true); },
+    undoPaid: (t, m) => { const x = get(t.id); x.payments = x.payments.filter(p => !(p.member_id === m.id && p.turn === t.current_turn)); ev(t.id, `Paiement de ${m.full_name} annulé (tour ${t.current_turn})`); return W(true); },
+    closeTurn: (t, ben) => { const x = get(t.id); ev(t.id, `${ben.full_name} a reçu le pot de ${fmt(t.amount * t.members.length)}`); x.current_turn++; x.next_date = nextPeriod(x.next_date, x.frequency); return W(true); },
+    join: () => Promise.reject(new Error('En mode démo, les codes ne fonctionnent pas encore')),
+    subscribe: () => () => {}
+  };
+}
+
+// ---------- Mode réel (Supabase) ----------
+function supaApi() {
+  const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+  const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  const SEL = '*, members(*), payments(member_id, turn)';
+  const norm = t => (t.members.sort((a, b) => a.position - b.position), t);
+  const api = {
+    uid: null,
+    async session() { const { data } = await sb.auth.getSession(); api.uid = data.session?.user.id || null; return api.uid ? { uid: api.uid } : null; },
+    async login(email) { ok(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname + location.search } })); return true; },
+    async logout() { await sb.auth.signOut(); api.uid = null; },
+    async getProfile() { return ok(await sb.from('profiles').select('*').eq('id', api.uid).maybeSingle()); },
+    async saveProfile(p) { return ok(await sb.from('profiles').upsert({ id: api.uid, ...p }).select().single()); },
+    async listTontines() { return ok(await sb.from('tontines').select(SEL).order('created_at', { ascending: false })).map(norm); },
+    async getTontine(tid) { return norm(ok(await sb.from('tontines').select(SEL).eq('id', tid).single())); },
+    async events(tid) { let q = sb.from('events').select('*').order('created_at', { ascending: false }).limit(60); if (tid) q = q.eq('tontine_id', tid); return ok(await q); },
+    async log(tid, message) { ok(await sb.from('events').insert({ tontine_id: tid, message })); },
+    async createTontine(d) {
+      const t = ok(await sb.from('tontines').insert({ name: d.name, amount: d.amount, frequency: d.frequency, next_date: d.next_date }).select().single());
+      ok(await sb.from('members').insert(d.members.map((m, i) => ({ tontine_id: t.id, user_id: i === 0 ? api.uid : null, full_name: m.full_name, phone: m.phone, position: i + 1 }))));
+      await api.log(t.id, `Tontine « ${t.name} » créée`);
+      return t;
+    },
+    async markPaid(t, m) { ok(await sb.from('payments').insert({ tontine_id: t.id, member_id: m.id, turn: t.current_turn })); await api.log(t.id, `${m.full_name} a payé (tour ${t.current_turn})`); },
+    async undoPaid(t, m) { ok(await sb.from('payments').delete().eq('member_id', m.id).eq('turn', t.current_turn)); await api.log(t.id, `Paiement de ${m.full_name} annulé (tour ${t.current_turn})`); },
+    async closeTurn(t, ben) {
+      ok(await sb.from('tontines').update({ current_turn: t.current_turn + 1, next_date: nextPeriod(t.next_date, t.frequency) }).eq('id', t.id));
+      await api.log(t.id, `${ben.full_name} a reçu le pot de ${fmt(t.amount * t.members.length)}`);
+    },
+    async join(code, name, phone) { return ok(await sb.rpc('join_tontine', { code, p_name: name, p_phone: phone })); },
+    subscribe(tid, cb) {
+      const ch = sb.channel('t-' + tid)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'payments', filter: `tontine_id=eq.${tid}` }, cb)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: `tontine_id=eq.${tid}` }, cb)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tontines', filter: `id=eq.${tid}` }, cb)
+        .subscribe();
+      return () => sb.removeChannel(ch);
+    },
+    onAuth(cb) { sb.auth.onAuthStateChange(() => cb()); }
+  };
+  return api;
+}
+
+const api = DEMO ? demoApi() : supaApi();
+let profile = null, unsub = () => {};
+const joinCode = new URLSearchParams(location.search).get('join');
+
+// ---------- Logique tontine ----------
+const paidSet = t => new Set(t.payments.filter(p => p.turn === t.current_turn).map(p => p.member_id));
+const status = (t, m, set) => set.has(m.id) ? 'ok' : (t.next_date && parseD(t.next_date) < today() ? 'late' : 'wait');
+const benef = t => t.members.length ? t.members[(t.current_turn - 1) % t.members.length] : null;
+const isOwner = t => t.owner === api.uid;
+const ring = (p, c) => { const r = 24, C = 2 * Math.PI * r; return `<svg class="ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="28" cy="28" r="${r}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C * p} ${C}" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">${Math.round(p * 100)}%</text></svg>`; };
+const pill = s => s === 'ok' ? '<span class="pill p-ok">Payé</span>' : s === 'late' ? '<span class="pill p-late">En retard</span>' : '<span class="pill p-wait">En attente</span>';
+const head = (title, sub, back) => { $('top').innerHTML = (back ? `<button class="back" id="bk">‹ ${back}</button>` : `<div class="row"><div class="logo">Tontine<span>Flow</span></div><button class="av" id="me" aria-label="Mon profil">${esc(ini(profile?.full_name))}</button></div>`) + `<h2 style="font-size:24px;margin-top:${back ? 4 : 14}px">${title}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}`; if (back) $('bk').onclick = () => go('home'); else $('me').onclick = () => go('profile'); };
+const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Une erreur est survenue'); } };
+
+// ---------- Écrans ----------
+const V = {};
+
+V.login = async () => {
+  $('top').innerHTML = `<div class="logo">Tontine<span>Flow</span></div><div class="hero">Vos tontines, sans cahier ni disputes.</div><div class="sub">Cotisations, tours et rappels au même endroit, visibles par tous les membres.</div>`;
+  $('main').innerHTML = `<form id="f" class="card"><label for="em" style="margin-top:0">Ton adresse e-mail</label><input id="em" type="email" required autocomplete="email" placeholder="nom@exemple.com"><button class="btn" style="margin-top:14px">Recevoir mon lien de connexion</button><p style="font-size:13px;color:var(--mut);margin:10px 0 0">Pas de mot de passe : on t'envoie un lien par e-mail.</p></form>`;
+  $('f').onsubmit = guard(async e => { e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; await api.login($('em').value.trim()); $('main').innerHTML = `<div class="card"><h3>Vérifie ta boîte mail 📩</h3><p style="color:var(--mut)">Clique sur le lien reçu à <b>${esc($('em')?.value || 'ton adresse')}</b> pour entrer. Pense à regarder dans les spams.</p></div>`; });
+};
+
+V.profile = async () => {
+  const first = !profile;
+  if (first) $('top').innerHTML = `<div class="logo">Tontine<span>Flow</span></div><div class="hero">Bienvenue !</div><div class="sub">Dis-nous comment les membres te connaissent.</div>`;
+  else head('Mon profil', DEMO ? 'Mode démo' : '', 'Retour');
+  $('main').innerHTML = `<form id="f" class="card"><label for="nm" style="margin-top:0">Nom complet</label><input id="nm" required value="${esc(profile?.full_name || '')}" autocomplete="name"><label for="ph">Numéro WhatsApp</label><input id="ph" type="tel" required value="${esc(profile?.phone || '')}" placeholder="77 123 45 67" autocomplete="tel"><button class="btn" style="margin-top:16px">${first ? 'Continuer' : 'Enregistrer'}</button></form>${first || DEMO ? '' : '<button class="btn alt" id="out">Se déconnecter</button>'}`;
+  $('f').onsubmit = guard(async e => { e.preventDefault(); profile = await api.saveProfile({ full_name: $('nm').value.trim(), phone: $('ph').value.trim() }); toast('Profil enregistré'); go(joinCode ? 'join' : 'home'); });
+  if ($('out')) $('out').onclick = guard(async () => { await api.logout(); profile = null; go('login'); });
+};
+
+V.home = async () => {
+  const T = await api.listTontines();
+  const tot = T.reduce((s, t) => s + t.amount * paidSet(t).size, 0);
+  $('top').innerHTML = `<div class="row"><div class="logo">Tontine<span>Flow</span></div><button class="av" id="me" aria-label="Mon profil">${esc(ini(profile?.full_name))}</button></div><div class="big">${fmt(tot)}</div><div class="sub">cotisé ce tour, sur ${T.length} tontine${T.length > 1 ? 's' : ''}</div>`;
+  $('me').onclick = () => go('profile');
+  const late = T.filter(isOwner).flatMap(t => { const s = paidSet(t); return t.members.filter(m => status(t, m, s) === 'late').map(m => ({ m, t })); });
+  $('main').innerHTML = (T.length ? `<div class="sec">Mes tontines</div>` + T.map(t => { const s = paidSet(t), p = t.members.length ? s.size / t.members.length : 0; return `<button class="tl" data-id="${esc(t.id)}">${ring(p, p === 1 ? 'var(--ok)' : 'var(--mag)')}<div><h3>${esc(t.name)}</h3><p>${t.frequency} · ${t.members.length} membres · tour ${t.current_turn}${isOwner(t) ? ' · organisateur' : ''}</p></div><div class="amt">${fmt(t.amount)}<br><span style="font-weight:400;color:var(--mut);font-size:12px">${fmtD(t.next_date)}</span></div></button>`; }).join('')
+    : `<div class="card empty"><h3 style="color:var(--ink)">Aucune tontine pour l'instant</h3><p>Crée la tienne avec le bouton + ou rejoins celle d'un proche avec son code.</p></div>`)
+    + (late.length ? `<div class="sec">À relancer</div><div class="card">` + late.map(({ m, t }) => `<div class="mem"><div class="ini">${esc(ini(m.full_name))}</div><div><div class="nm">${esc(m.full_name)}</div><div class="ph">${esc(t.name)}</div></div><div class="act">${pill('late')}</div></div>`).join('') + `</div>` : '')
+    + `<button class="btn alt" id="jn">Rejoindre une tontine avec un code</button>`;
+  document.querySelectorAll('.tl').forEach(b => b.onclick = () => go('detail', b.dataset.id));
+  $('jn').onclick = () => go('join');
+};
+
+V.detail = async tid => {
+  const t = await api.getTontine(tid), s = paidSet(t), n = t.members.length, p = s.size, ben = benef(t), own = isOwner(t), pot = t.amount * n;
+  head(esc(t.name), `${t.frequency} · ${fmt(t.amount)} par membre${DEMO ? '' : ' · <span class="live">en direct</span>'}`, 'Retour');
+  const link = location.origin + location.pathname + '?join=' + t.invite_code;
+  const remind = m => { const w = waNum(m.phone); if (!w) return ''; const txt = `Salam ${m.full_name.split(' ')[0]} 👋 Petit rappel pour « ${t.name} » : ta cotisation de ${fmt(t.amount)} pour le tour ${t.current_turn} est attendue avant le ${fmtD(t.next_date)}. Merci !`; return `<a class="mini wa" href="https://wa.me/${w}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Relancer</a>`; };
+  $('main').innerHTML = `<div class="card turn"><div class="k">Tour ${t.current_turn} · bénéficiaire</div><div class="n">${esc(ben?.full_name || '—')}</div><div class="k">Pot : ${fmt(pot)} · échéance ${fmtD(t.next_date)}</div><div class="bar"><i style="width:${n ? p / n * 100 : 0}%"></i></div><div class="k" style="margin-top:8px">${p} / ${n} ont payé · ${fmt(p * t.amount)} réunis</div></div>
+  <div class="sec">Membres</div><div class="card">` + t.members.map(m => { const st = status(t, m, s); return `<div class="mem"><div class="ini">${esc(ini(m.full_name))}</div><div><div class="nm">${esc(m.full_name)}${m.id === ben?.id ? ' ★' : ''}${m.user_id === api.uid ? ' (moi)' : ''}</div><div class="ph">${esc(m.phone || 'Pas de numéro')}${m.user_id ? '' : ' · sans compte'}</div></div><div class="act">${pill(st)}${own ? (st === 'ok' ? `<button class="mini" data-undo="${esc(m.id)}">Annuler</button>` : `${remind(m)}<button class="mini" data-pay="${esc(m.id)}">Payé ✓</button>`) : ''}</div></div>`; }).join('') + `</div>`
+  + (own ? `<button class="btn" id="nxt" ${p < n ? 'disabled' : ''}>${p < n ? `Encore ${n - p} paiement${n - p > 1 ? 's' : ''} avant de clôturer` : `Verser le pot à ${esc(ben.full_name)} et passer au tour suivant`}</button>
+  <div class="sec">Inviter des membres</div><div class="card"><div style="font-size:14px;color:var(--mut)">Code d'invitation</div><div class="code">${esc(t.invite_code)}</div><a class="btn" style="margin-top:12px;background:#25d366;color:#0b3d1f" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Rejoins notre tontine « ${t.name} » sur TontineFlow 👉 ${link} (code : ${t.invite_code})`)}">Partager sur WhatsApp</a></div>` : `<p style="font-size:13px;color:var(--mut);text-align:center">Seul l'organisateur peut enregistrer les paiements.</p>`)
+  + `<div class="sec">Activité</div><div class="card" id="ev"><p class="empty" style="padding:8px">Chargement…</p></div>`;
+  const get = id => t.members.find(m => m.id === id);
+  document.querySelectorAll('[data-pay]').forEach(b => b.onclick = guard(async () => { b.disabled = true; const m = get(b.dataset.pay); await api.markPaid(t, m); toast(`Paiement de ${m.full_name} enregistré`); V.detail(tid); }));
+  document.querySelectorAll('[data-undo]').forEach(b => b.onclick = guard(async () => { b.disabled = true; await api.undoPaid(t, get(b.dataset.undo)); toast('Paiement annulé'); V.detail(tid); }));
+  if ($('nxt')) $('nxt').onclick = guard(async () => { $('nxt').disabled = true; await api.closeTurn(t, ben); toast(`Pot versé à ${ben.full_name} · tour ${t.current_turn + 1} ouvert`); V.detail(tid); });
+  const E = await api.events(tid);
+  $('ev').innerHTML = E.length ? E.slice(0, 15).map(e => `<div class="hist"><span>${esc(e.message)}</span><span>${ago(e.created_at)}</span></div>`).join('') : '<p class="empty" style="padding:8px">Pas encore d’activité</p>';
+  unsub(); let timer; unsub = api.subscribe(tid, () => { clearTimeout(timer); timer = setTimeout(() => { if (view === 'detail') V.detail(tid); }, 400); });
+};
+
+V.new = async () => {
+  head('Nouvelle tontine', 'Prête en moins d’une minute', 'Annuler');
+  $('main').innerHTML = `<form id="f"><label for="n">Nom de la tontine</label><input id="n" required minlength="2" maxlength="80" placeholder="Ex. Tontine de la famille">
+  <div class="two"><div><label for="a">Montant (F CFA)</label><input id="a" type="number" inputmode="numeric" min="500" step="500" value="10000" required></div><div><label for="q">Fréquence</label><select id="q"><option>Hebdomadaire</option><option selected>Mensuelle</option></select></div></div>
+  <label for="d">Première échéance</label><input id="d" type="date" required value="${iso(addDays(today(), 30))}">
+  <label for="m">Autres membres (un par ligne : nom, numéro)</label><textarea id="m" rows="5" placeholder="Binta Diouf, 78 000 00 01&#10;Rokhaya Seck, 76 000 00 02"></textarea>
+  <p style="font-size:13px;color:var(--mut);margin:6px 0 0">Tu es ajouté automatiquement en premier. Les membres pourront ensuite rejoindre avec le code.</p>
+  <label for="o">Ordre des tours</label><select id="o"><option value="list">Dans l'ordre de la liste</option><option value="rand">Tirage au sort</option></select>
+  <div class="card" style="margin-top:16px" id="pv"></div>
+  <button class="btn">Créer la tontine</button></form>`;
+  const parse = () => $('m').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.lastIndexOf(','); return i > 0 ? { full_name: l.slice(0, i).trim(), phone: l.slice(i + 1).trim() } : { full_name: l, phone: '' }; });
+  const pv = () => { const a = +$('a').value || 0, k = parse().length + 1; $('pv').innerHTML = `<div style="font-size:14px;color:var(--mut)">Chaque bénéficiaire recevra</div><div style="font-family:Sora;font-size:26px;font-weight:700">${fmt(a * k)}</div><div style="font-size:14px;color:var(--mut)">${k} membres · ${k} tours</div>`; };
+  $('f').oninput = pv; pv();
+  $('f').onsubmit = guard(async e => {
+    e.preventDefault(); e.target.querySelector('button.btn').disabled = true;
+    let others = parse(); if ($('o').value === 'rand') others.sort(() => Math.random() - .5);
+    const t = await api.createTontine({ name: $('n').value.trim(), amount: +$('a').value, frequency: $('q').value, next_date: $('d').value, members: [{ full_name: profile.full_name, phone: profile.phone }, ...others] });
+    toast('Tontine créée ! Partage le code aux membres.'); go('detail', t.id);
+  });
+};
+
+V.join = async () => {
+  head('Rejoindre une tontine', 'Avec le code reçu de l’organisateur', 'Retour');
+  $('main').innerHTML = `<form id="f" class="card"><label for="c" style="margin-top:0">Code d'invitation</label><input id="c" required value="${esc(joinCode || '')}" placeholder="Ex. 4F7A2C9B" style="text-transform:uppercase;letter-spacing:.1em"><button class="btn" style="margin-top:14px">Rejoindre</button></form>`;
+  $('f').onsubmit = guard(async e => { e.preventDefault(); const tid = await api.join($('c').value, profile.full_name, profile.phone); history.replaceState(null, '', location.pathname); toast('Bienvenue dans la tontine !'); go('detail', tid); });
+};
+
+V.hist = async () => {
+  head('Historique', 'Toutes les actions, impossibles à effacer');
+  const E = await api.events();
+  $('main').innerHTML = E.length ? `<div class="card">` + E.map(e => `<div class="hist"><span>${esc(e.message)}</span><span>${ago(e.created_at)}</span></div>`).join('') + `</div>` : '<div class="empty">Aucune activité pour l’instant</div>';
+};
+
+// ---------- Navigation ----------
+let view = '';
+async function go(v, arg) {
+  if (v !== 'detail') { unsub(); unsub = () => {}; }
+  view = v;
+  $('nav').hidden = v === 'login' || (v === 'profile' && !profile);
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'detail' && b.dataset.v === 'home')));
+  $('main').scrollTop = 0;
+  try { await V[v](arg); } catch (e) { $('main').innerHTML = `<div class="card"><h3>Oups</h3><p style="color:var(--mut)">${esc(e.message)}</p><button class="btn" id="rt">Réessayer</button></div>`; $('rt').onclick = () => go(v, arg); }
+}
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+
+async function start() {
+  $('demo').hidden = !DEMO;
+  const s = await api.session();
+  if (!s) return go('login');
+  profile = await api.getProfile();
+  if (!profile) return go('profile');
+  go(joinCode ? 'join' : 'home');
+}
+if (api.onAuth) api.onAuth(() => { if (view === 'login') start(); });
+start().catch(e => { $('main').innerHTML = `<div class="card"><h3>Connexion impossible</h3><p style="color:var(--mut)">${esc(e.message)}</p></div>`; });
+}
+</script>
+</body>
+</html>
